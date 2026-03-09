@@ -1,12 +1,10 @@
 # The Quick Version
 
 ```
->> python fin-cen-114.py /path/to/my.beancount --year 2017
-Assets:AUS:CMC $11,295 ABC123
-Assets:AUS:Cash $0 
-Assets:AUS:Citibank $3,751 ABC456
-Assets:AUS:First-State-Super $122,568 ABC789
-...
+>> python fin-cen-114.py --year 2024 example/example.bean
+Account name                                      CAD             USD    Acct. number
+Assets:CA:Tangerine:Checking             $     10,000    $      7,500      CA-CHK-001
+Assets:CA:Wise:Main                      $      8,000    $      6,000         WISE-01
 ```
 
 Using this script means
@@ -59,7 +57,46 @@ a value of $0 for the account, regardless of what is in it.)
 
 * ```--year``` the calendar year to use
 * ```--only-account``` Instead of listing all accounts, you can specify which accounts you care about.
+* ```--subaccount``` Specify the the top level name for an account that has subaccounts that will be summed and reported together. E.g., Supplying `Assets:Stocks` would aggregate subaccounts related to ticker symbols like `Assets:Stocks:Symbol1` `Assets:Stocks:Symbol2` `Assets:Stocks:Symbol3`. Can also be used if you divide a real bank account into theoretical categories.
 * ```--meta-account-number``` This is the metadata on the account opening directive that includes the account number. By default it will look for *account-number*
+
+# Subaccount example
+
+The file example_subaccounts.bean demonstrates the --subaccount option.
+
+In this example, the account Assets:CA:Wise:Main represents a single real-world bank account, but it is divided into two subaccounts in the ledger:
+
+Assets:CA:Wise:Main:Savings
+
+Assets:CA:Wise:Main:Travel
+
+This is a common bookkeeping pattern used to track how money in one account is allocated to different purposes. However, for FBAR reporting, these balances must be reported as one account, since they all belong to the same underlying bank account.
+
+If the script is run normally, each subaccount is reported separately:
+
+```
+>> python fin-cen-114.py --year 2024 example/example_subaccounts.bean 
+Account name                                                     CAD             USD    Acct. number
+Assets:CA:Tangerine:Checking                            $          0    $          0      CA-CHK-001
+Assets:CA:Tangerine:Checking:Grocery                    $        500    $        375      CA-CHK-001
+Assets:CA:Tangerine:Checking:Main                       $        120    $         90      CA-CHK-001
+Assets:CA:Tangerine:Checking:Rent                       $      1,500    $      1,125      CA-CHK-001
+Assets:CA:Tangerine:Saving                              $          0    $          0    Tangerine-01
+Assets:CA:Tangerine:Saving:HomeImprovement              $      5,000    $      3,750    Tangerine-01
+Assets:CA:Tangerine:Saving:Main                         $      1,000    $        750    Tangerine-01
+Assets:CA:Tangerine:Saving:Travel                       $      3,000    $      2,250    Tangerine-01
+```
+
+Using the --subaccount option tells the script to treat the specified account and all of its subaccounts as a single account, aggregating their balances.
+
+```
+>> python fin-cen-114.py --year 2024  --subaccount Assets:CA:Tangerine:Saving --subaccount Assets:CA:Tangerine:Checking example/example_subaccounts.bean
+Account name                                                     CAD             USD    Acct. number
+Assets:CA:Tangerine:Checking                            $      2,120    $      1,590      CA-CHK-001
+Assets:CA:Tangerine:Saving                              $      9,000    $      6,750    Tangerine-01
+```
+
+In this case, the balances of the Savings and Travel subaccounts are combined, producing a total balance of 8,000 CAD (6,000 USD) for the underlying Wise account.
 
 [1]: https://bsaefiling.fincen.treas.gov/NoRegFBARFiler.html
 [2]: https://bitbucket.org/blais/beancount/overview
